@@ -2,49 +2,43 @@ package com.mygdx.jumphero.util;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
-import com.badlogic.gdx.InputProcessor;
+import com.badlogic.gdx.InputAdapter;
 import com.mygdx.jumphero.entities.Player;
-import com.mygdx.jumphero.managers.GameStateManager;
 
-public class PlayerInputProccesor implements InputProcessor {
+import static com.mygdx.jumphero.util.Constants.MOVE_IMPULSE;
 
-    private Player player;
-    private GameStateManager gsm;
+public class PlayerInputProccesor extends InputAdapter {
 
-    private Long snapTime;
-    private float timeElapsed;
+    private final Player player;
 
-    public PlayerInputProccesor(Player player, GameStateManager gsm) {
+    public PlayerInputProccesor(Player player) {
         this.player = player;
-        this.gsm = gsm;
     }
 
     @Override
     public boolean keyDown(int keycode) {
-        if (keycode == Input.Keys.SPACE) {
-            snapTime = System.currentTimeMillis();
-            return true;
-        }
+        switch (keycode) {
+            case Input.Keys.SPACE:
+                player.startCharge();
+                return true;
 
-        if (keycode == Input.Keys.ESCAPE) {
-            //dispose();
-            Gdx.app.exit();
-        }
+            case Input.Keys.ESCAPE:
+                Gdx.app.exit();
+                return true;
 
-        if (keycode == Input.Keys.RIGHT) {
-            if (!player.isJumping()) {
-                player.setFacingRight(true);
-                player.isMoving = true;
-                player.velocity = 1f;
-            }
-        }
+            case Input.Keys.RIGHT:
+                if (player.isGrounded()) {
+                    player.setFacingRight(true);
+                    player.setMoving(true, MOVE_IMPULSE);
+                }
+                return true;
 
-        if (keycode == Input.Keys.LEFT) {
-            if (!player.isJumping()) {
-                player.setFacingRight(false);
-                player.isMoving = true;
-                player.velocity = -1f;
-            }
+            case Input.Keys.LEFT:
+                if (player.isGrounded()) {
+                    player.setFacingRight(false);
+                    player.setMoving(true, -MOVE_IMPULSE);
+                }
+                return true;
         }
 
         return false;
@@ -52,67 +46,27 @@ public class PlayerInputProccesor implements InputProcessor {
 
     @Override
     public boolean keyUp(int keycode) {
-        if (keycode == Input.Keys.SPACE) {
+        switch (keycode) {
+            case Input.Keys.SPACE:
+                player.releaseJump();
+                return true;
 
-            timeElapsed = (float) (System.currentTimeMillis() - snapTime) / 1000f;
-            if (timeElapsed < 0.5f) {
-                player.jump(3f, 4f);
-            } else if (timeElapsed > 0.5f && timeElapsed < 1f) {
-                player.jump(4f, 6f);
-            } else if(timeElapsed > 1) {
-                player.jump(5f, 8f);
-            }
-
-            System.out.println(timeElapsed);
-            return true;
-        }
-
-        if (keycode == Input.Keys.RIGHT) {
-            if (!player.isJumping()) {
-                player.setFacingRight(true);
-                player.isMoving = false;
-                player.velocity = 0;
-            }
-        }
-
-        if (keycode == Input.Keys.LEFT) {
-            if (!player.isJumping()) {
-                player.setFacingRight(false);
-                player.isMoving = false;
-                player.velocity = 0;
-            }
+            case Input.Keys.RIGHT:
+            case Input.Keys.LEFT:
+                // Fall back to the other direction key if it is still held.
+                if (Gdx.input.isKeyPressed(Input.Keys.RIGHT) && player.isGrounded()) {
+                    player.setFacingRight(true);
+                    player.setMoving(true, MOVE_IMPULSE);
+                } else if (Gdx.input.isKeyPressed(Input.Keys.LEFT) && player.isGrounded()) {
+                    player.setFacingRight(false);
+                    player.setMoving(true, -MOVE_IMPULSE);
+                } else {
+                    player.setMoving(false, 0);
+                }
+                return true;
         }
 
         return false;
     }
 
-    @Override
-    public boolean keyTyped(char character) {
-        return false;
-    }
-
-    @Override
-    public boolean touchDown(int screenX, int screenY, int pointer, int button) {
-        return false;
-    }
-
-    @Override
-    public boolean touchUp(int screenX, int screenY, int pointer, int button) {
-        return false;
-    }
-
-    @Override
-    public boolean touchDragged(int screenX, int screenY, int pointer) {
-        return false;
-    }
-
-    @Override
-    public boolean mouseMoved(int screenX, int screenY) {
-        return false;
-    }
-
-    @Override
-    public boolean scrolled(float amountX, float amountY) {
-        return false;
-    }
 }

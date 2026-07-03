@@ -2,94 +2,72 @@ package com.mygdx.jumphero.managers;
 
 import com.badlogic.gdx.physics.box2d.*;
 import com.mygdx.jumphero.entities.Player;
-import com.mygdx.jumphero.states.GameState;
+
+import static com.mygdx.jumphero.util.Constants.FOOT_SENSOR;
 
 public class B2dContactListener implements ContactListener {
 
-    private GameState gameState;
-
-
-    public B2dContactListener(GameState gameState) {
-        this.gameState = gameState;
-    }
-
     @Override
     public void beginContact(Contact contact) {
-        Fixture fa = contact.getFixtureA();
-        Fixture fb = contact.getFixtureB();
-
-        if (fa == null || fb == null)
+        Fixture foot = getFootSensor(contact);
+        if (foot != null) {
+            Fixture other = getOther(contact, foot);
+            if ("platform".equals(other.getBody().getUserData())) {
+                getPlayer(foot).beginGroundContact();
+            }
             return;
-        if (fa.getBody().getUserData() == null || fa.getBody().getUserData() == null)
-            return;
-
-        Object udA = fa.getBody().getUserData();
-        Object udB = fb.getBody().getUserData();
-
-        Player player = null;
-
-        if (udA instanceof Player) {
-            player = (Player) udA;
         }
 
-        if (udB instanceof Player) {
-            player = (Player) udB;
-        }
+        Player player = getContactPlayer(contact);
+        if (player == null)
+            return;
 
-        if (player != null) {
-            if (fa.getBody().getUserData() == "platform" || fb.getBody().getUserData() == "platform") {
-                player.setJumping(false);
-                player.getPlayerBody().setLinearDamping(20f);
-            } else if (fa.getBody().getUserData() == "slope-left" || fb.getBody().getUserData() == "slope-left") {
-                player.slopeLeftGlide();
-            } else if (fa.getBody().getUserData() == "slope-right" || fb.getBody().getUserData() == "slope-right") {
-                player.slopeRightGlide();
-            } else {
-                player.setJumping(true);
-            }
-
-/*            else if (fa.getBody().getUserData() != "walls" && fb.getBody().getUserData() != "platform"
-                    || fa.getBody().getUserData() != "platform" && fb.getBody().getUserData() != "walls") {
-                player.setJumping(false);
-            } else if(fa.getBody().getUserData() == "walls" || fb.getBody().getUserData() == "walls") {
-                player.setJumping(true);
-            }
-        }*/
-/*        System.out.println("FA = " + fa.getBody().getUserData().toString());
-        System.out.println("FB = " + fb.getBody().getUserData().toString());*/
+        Object otherData = getOther(contact, playerFixture(contact)).getBody().getUserData();
+        if ("slope-left".equals(otherData)) {
+            player.slopeLeftGlide();
+        } else if ("slope-right".equals(otherData)) {
+            player.slopeRightGlide();
         }
     }
 
     @Override
     public void endContact(Contact contact) {
-        Fixture fa = contact.getFixtureA();
-        Fixture fb = contact.getFixtureB();
-
-        if (fa == null || fb == null)
-            return;
-        if (fa.getBody().getUserData() == null || fa.getBody().getUserData() == null)
-            return;
-
-        Object udA = fa.getBody().getUserData();
-        Object udB = fb.getBody().getUserData();
-
-        Player player = null;
-
-        if (udA instanceof Player) {
-            player = (Player) udA;
-        }
-
-        if (udB instanceof Player) {
-            player = (Player) udB;
-        }
-
-        if (player != null) {
-            player.isMoving = false;
-            if (fa.getBody().getUserData() != "walls" && fb.getBody().getUserData() != "walls") {
-                player.setJumping(true);
-                player.getPlayerBody().setLinearDamping(0);
+        Fixture foot = getFootSensor(contact);
+        if (foot != null) {
+            Fixture other = getOther(contact, foot);
+            if ("platform".equals(other.getBody().getUserData())) {
+                getPlayer(foot).endGroundContact();
             }
         }
+    }
+
+    private Fixture getFootSensor(Contact contact) {
+        if (FOOT_SENSOR.equals(contact.getFixtureA().getUserData()))
+            return contact.getFixtureA();
+        if (FOOT_SENSOR.equals(contact.getFixtureB().getUserData()))
+            return contact.getFixtureB();
+        return null;
+    }
+
+    private Fixture playerFixture(Contact contact) {
+        if (contact.getFixtureA().getBody().getUserData() instanceof Player)
+            return contact.getFixtureA();
+        if (contact.getFixtureB().getBody().getUserData() instanceof Player)
+            return contact.getFixtureB();
+        return null;
+    }
+
+    private Player getContactPlayer(Contact contact) {
+        Fixture fixture = playerFixture(contact);
+        return fixture == null ? null : getPlayer(fixture);
+    }
+
+    private Player getPlayer(Fixture fixture) {
+        return (Player) fixture.getBody().getUserData();
+    }
+
+    private Fixture getOther(Contact contact, Fixture fixture) {
+        return contact.getFixtureA() == fixture ? contact.getFixtureB() : contact.getFixtureA();
     }
 
     @Override

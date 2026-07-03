@@ -27,13 +27,14 @@ public class JumpHero extends ApplicationAdapter {
 
 	@Override
 	public void render() {
-		gsm.render(sb);
 		gsm.update(Gdx.graphics.getDeltaTime());
+		gsm.render(sb);
 	}
 
 	@Override
 	public void dispose() {
-
+		gsm.dispose();
+		sb.dispose();
 	}
 
 	@Override

@@ -11,10 +11,14 @@ public class PlayerAnimations {
     private Animation<TextureRegion> runLeftAnimation;
     private Animation<TextureRegion> idleRightAnimation;
     private Animation<TextureRegion> idleLeftAnimation;
-    private Texture animationSheet;
+    private final Texture animationSheet;
+    private final TextureRegion[][] sheetRegions;
 
     public PlayerAnimations() {
         this.animationSheet = new Texture(Gdx.files.internal("player_animation_sheet.png"));
+        this.sheetRegions = TextureRegion.split(animationSheet,
+                animationSheet.getWidth() / 8,
+                animationSheet.getHeight() / 8);
 
         loadRunningLeftAnimation();
         loadRunningRightAnimation();
@@ -22,41 +26,32 @@ public class PlayerAnimations {
         loadIdleLeftAnimation();
     }
 
-    public void loadRunningLeftAnimation() {
-        TextureRegion[] runLeftFrames = new TextureRegion[8];
+    private void loadRunningLeftAnimation() {
+        this.runLeftAnimation = new Animation<TextureRegion>(0.1f, copyRow(1, 8, true));
+    }
 
-        System.arraycopy(getTextureRegionFromSheet()[1], 0, runLeftFrames, 0, 8);
-        for (int i = 0; i < 8; i++) {
-            runLeftFrames[i].flip(true, false);
+    private void loadRunningRightAnimation() {
+        this.runRightAnimation = new Animation<TextureRegion>(0.1f, copyRow(1, 8, false));
+    }
+
+    private void loadIdleRightAnimation() {
+        this.idleRightAnimation = new Animation<TextureRegion>(0.1f, copyRow(0, 5, false));
+    }
+
+    private void loadIdleLeftAnimation() {
+        this.idleLeftAnimation = new Animation<TextureRegion>(0.1f, copyRow(0, 5, true));
+    }
+
+    // Copies frames so flipping one animation does not affect the others.
+    private TextureRegion[] copyRow(int row, int frameCount, boolean flip) {
+        TextureRegion[] frames = new TextureRegion[frameCount];
+        for (int i = 0; i < frameCount; i++) {
+            frames[i] = new TextureRegion(sheetRegions[row][i]);
+            if (flip) {
+                frames[i].flip(true, false);
+            }
         }
-
-        this.runLeftAnimation = new Animation<TextureRegion>(0.1f, runLeftFrames);
-    }
-
-    public void loadRunningRightAnimation() {
-        TextureRegion[] runRightFrames = new TextureRegion[8];
-
-        System.arraycopy(getTextureRegionFromSheet()[1], 0, runRightFrames, 0, 8);
-
-        this.runRightAnimation = new Animation<TextureRegion>(0.1f, runRightFrames);
-    }
-
-    public void loadIdleRightAnimation() {
-        TextureRegion[] idleFrames = new TextureRegion[5];
-
-        System.arraycopy(getTextureRegionFromSheet()[0], 0, idleFrames, 0 , 5);
-
-        this.idleRightAnimation = new Animation<TextureRegion>(0.1f, idleFrames);
-    }
-    public void loadIdleLeftAnimation() {
-        TextureRegion[] idleFrames = new TextureRegion[5];
-
-        System.arraycopy(getTextureRegionFromSheet()[0], 0, idleFrames, 0 , 5);
-        for (int i = 0; i < 5; i++) {
-            idleFrames[i].flip(true, false);
-        }
-
-        this.idleLeftAnimation = new Animation<TextureRegion>(0.1f, idleFrames);
+        return frames;
     }
 
     public TextureRegion getTexureFrame(float stateTime, boolean isFacingRight, boolean isMoving) {
@@ -71,10 +66,8 @@ public class PlayerAnimations {
         }
     }
 
-    public TextureRegion[][] getTextureRegionFromSheet() {
-        return TextureRegion.split(animationSheet,
-                animationSheet.getWidth() / 8,
-                animationSheet.getHeight() / 8);
+    public void dispose() {
+        animationSheet.dispose();
     }
 
 }
